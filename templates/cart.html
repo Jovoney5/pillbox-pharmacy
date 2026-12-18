@@ -160,13 +160,11 @@
             <span>Total</span>
             <span id="sumGrand">JMD{{ "%.2f"|format(total + (0 if total >= 5000 else 500) + total * 0.15) }}</span>
         </div>
-        <a href="{{ url_for('checkout') }}" class="checkout-btn">Proceed to Checkout →</a>
-        <div class="promo-row">
-            <input type="text" placeholder="Promo code (e.g. CARE20)">
-            <button>Apply Code</button>
-        </div>
+        {# Online checkout disabled for now — customers call to order. Restore the
+           checkout button + promo row below to re-enable online selling. #}
+        <a href="tel:{{ pharmacy_phone_tel }}" class="checkout-btn">📞 Call to Order — {{ pharmacy_phone }}</a>
         <div style="text-align:center; margin-top:14px; font-size:0.78rem; color:var(--gray-600);">
-            🔒 Secure checkout · SSL encrypted
+            Call us and we'll get your order ready.
         </div>
     </div>
 </div>

@@ -1,5 +1,5 @@
 """
-Email delivery for The PillBox Pharmacy.
+Email delivery for Leeds Pharmacy.
 
 Sends transactional emails (order + appointment confirmations, staff invites)
 via one of two transports, chosen automatically:
@@ -12,7 +12,7 @@ via one of two transports, chosen automatically:
 All configuration comes from environment variables so no secrets are committed:
 
     MAIL_ENABLED     "true" to actually send (default: off — emails are logged only)
-    MAIL_FROM_NAME   display name shown to customers (default: "The PillBox Pharmacy")
+    MAIL_FROM_NAME   display name shown to customers (default: "Leeds Pharmacy")
     MAIL_FROM_EMAIL  the "from" address (defaults to MAIL_USERNAME)
     MAIL_REPLY_TO    optional reply-to address (defaults to the from address)
 
@@ -54,7 +54,7 @@ def _config():
         "username":   username,
         "password":   os.environ.get("MAIL_PASSWORD", "").strip(),
         "brevo_key":  os.environ.get("BREVO_API_KEY", "").strip(),
-        "from_name":  os.environ.get("MAIL_FROM_NAME", "The PillBox Pharmacy").strip(),
+        "from_name":  os.environ.get("MAIL_FROM_NAME", "Leeds Pharmacy").strip(),
         "from_email": os.environ.get("MAIL_FROM_EMAIL", username).strip() or username,
         "reply_to":   os.environ.get("MAIL_REPLY_TO", "").strip(),
     }
@@ -172,7 +172,7 @@ def _shell(title, inner_html):
              style="background:#ffffff;border-radius:14px;overflow:hidden;max-width:600px;width:100%;box-shadow:0 8px 30px rgba(90,30,150,0.12);">
         <tr>
           <td style="background:#561F87;padding:22px 28px;">
-            <span style="color:#ffffff;font-size:20px;font-weight:700;letter-spacing:0.3px;">The PillBox Pharmacy</span>
+            <span style="color:#ffffff;font-size:20px;font-weight:700;letter-spacing:0.3px;">Leeds Pharmacy</span>
           </td>
         </tr>
         <tr>
@@ -183,7 +183,7 @@ def _shell(title, inner_html):
         </tr>
         <tr>
           <td style="background:#faf9fc;padding:18px 28px;color:#5b5170;font-size:12px;line-height:1.5;border-top:1px solid #e4daf0;">
-            The PillBox Pharmacy &mdash; 87 Great George Street &amp; 17 Lewis Street<br>
+            Leeds Pharmacy &mdash; 87 Great George Street &amp; 17 Lewis Street<br>
             This is an automated message. Please do not reply directly to this email.
           </td>
         </tr>
@@ -210,7 +210,7 @@ def send_staff_invite(member, accept_url):
 
     inner = f"""
       <p style="margin:0 0 16px;">Hi {member.get("name","there")}, you've been invited to join
-      <strong>The PillBox Pharmacy</strong> team as a <strong>{role_label}</strong>.</p>
+      <strong>Leeds Pharmacy</strong> team as a <strong>{role_label}</strong>.</p>
 
       <p style="margin:0 0 20px;">Click the button below to accept your invitation and set your own password.
       Until you do, you won't be able to sign in.</p>
@@ -230,13 +230,13 @@ def send_staff_invite(member, accept_url):
 
     text = (
         f"Hi {member.get('name','there')},\n\n"
-        f"You've been invited to join The PillBox Pharmacy team as a {role_label}.\n"
+        f"You've been invited to join Leeds Pharmacy team as a {role_label}.\n"
         f"Accept your invitation and set your password here:\n{accept_url}\n\n"
         f"Until you accept, you won't be able to sign in.\n\n"
-        f"— The PillBox Pharmacy"
+        f"— Leeds Pharmacy"
     )
 
-    subject = "You're invited to The PillBox Pharmacy team"
+    subject = "You're invited to Leeds Pharmacy team"
     return _send(to, subject, _shell("Team Invitation ✉️", inner), text)
 
 
@@ -313,10 +313,10 @@ def send_order_confirmation(order):
         f"Status: {order.get('status','processing')}\n\n"
         f"Total: {_money(order.get('total',0))}\n"
         f"{'Pickup' if is_pickup else 'Delivery'} code: {order.get('pickup_code','')}\n\n"
-        f"— The PillBox Pharmacy"
+        f"— Leeds Pharmacy"
     )
 
-    subject = f"Order Confirmed — {order.get('id','')} | The PillBox Pharmacy"
+    subject = f"Order Confirmed — {order.get('id','')} | Leeds Pharmacy"
     return _send(to, subject, _shell("Order Confirmed 🎉", inner), text)
 
 
@@ -382,10 +382,10 @@ def send_order_status(order):
         f"Update on order {order.get('id','')}: {status.replace('_',' ').title()}\n"
         f"{sentence}\n"
         f"Total: {_money(order.get('total',0))}\n\n"
-        f"— The PillBox Pharmacy"
+        f"— Leeds Pharmacy"
     )
 
-    subject = f"{headline.rsplit(' ',1)[0]} — {order.get('id','')} | The PillBox Pharmacy"
+    subject = f"{headline.rsplit(' ',1)[0]} — {order.get('id','')} | Leeds Pharmacy"
     return _send(to, subject, _shell(headline, inner), text)
 
 
@@ -427,10 +427,10 @@ def send_appointment_confirmation(appt):
         f"Date: {appt.get('date','')} at {appt.get('time','')}\n"
         f"Location: {appt.get('branch_label','')}\n"
         f"Reason: {appt.get('reason','')}\n\n"
-        f"— The PillBox Pharmacy"
+        f"— Leeds Pharmacy"
     )
 
-    subject = f"Appointment Received — {appt.get('id','')} | The PillBox Pharmacy"
+    subject = f"Appointment Received — {appt.get('id','')} | Leeds Pharmacy"
     return _send(to, subject, _shell("Appointment Received ✅", inner), text)
 
 
@@ -479,8 +479,8 @@ def send_appointment_status(appt):
         f"Update on appointment {appt.get('id','')}: {status.title()}\n"
         f"Date: {appt.get('date','')} at {appt.get('time','')}\n"
         f"{('Note: ' + feedback) if feedback else ''}\n\n"
-        f"— The PillBox Pharmacy"
+        f"— Leeds Pharmacy"
     )
 
-    subject = f"Appointment {status.title()} — {appt.get('id','')} | The PillBox Pharmacy"
+    subject = f"Appointment {status.title()} — {appt.get('id','')} | Leeds Pharmacy"
     return _send(to, subject, _shell(headline, inner), text)

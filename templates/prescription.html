@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Upload Prescription – Leeds Pharmacy{% endblock %}
+
+{% block extra_css %}
+<style>
+    .rx-wrap { max-width: 540px; margin: 24px auto 60px; padding: 0 16px; }
+    .rx-card {
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        padding: 26px 22px;
+    }
+    .rx-card h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 6px; }
+    .rx-card .lead { color: var(--gray-600); font-size: 0.92rem; margin-bottom: 22px; line-height: 1.6; }
+
+    .rx-dropzone {
+        border: 2.5px dashed var(--purple-light);
+        border-radius: 14px;
+        background: var(--purple-pale);
+        padding: 30px 18px;
+        text-align: center;
+        cursor: pointer;
+        transition: background 0.18s, border-color 0.18s;
+        margin-bottom: 8px;
+    }
+    .rx-dropzone:hover { background: #ecd9ff; }
+    .rx-dropzone .ic { font-size: 2.6rem; display: block; margin-bottom: 8px; }
+    .rx-dropzone .big { font-weight: 700; color: var(--purple-dark); font-size: 1.02rem; }
+    .rx-dropzone .small { color: var(--gray-600); font-size: 0.82rem; margin-top: 4px; }
+
+    .rx-preview { margin: 14px 0; text-align: center; display: none; }
+    .rx-preview img { max-width: 100%; max-height: 300px; border-radius: 12px; border: 1.5px solid var(--gray-200); }
+    .rx-preview .fname { font-size: 0.8rem; color: var(--gray-600); margin-top: 6px; }
+
+    .rx-field { margin-bottom: 14px; }
+    .rx-field label { display: block; font-weight: 600; font-size: 0.86rem; margin-bottom: 5px; }
+    .rx-field input, .rx-field textarea {
+        width: 100%;
+        padding: 11px 12px;
+        border: 1.5px solid var(--gray-200);
+        border-radius: 9px;
+        font-size: 0.92rem;
+        font-family: inherit;
+    }
+    .rx-field textarea { resize: vertical; min-height: 64px; }
+
+    .rx-submit {
+        width: 100%;
+        background: var(--purple);
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        padding: 15px;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.18s;
+    }
+    .rx-submit:hover { background: var(--purple-light); }
+    .rx-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .rx-callrow {
+        text-align: center;
+        margin-top: 16px;
+        font-size: 0.86rem;
+        color: var(--gray-600);
+    }
+    .rx-callrow a { color: var(--purple); font-weight: 700; text-decoration: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rx-wrap">
+    <div class="rx-card">
+        <h1>📋 Upload Your Prescription</h1>
+        <p class="lead">Snap a photo of your prescription or choose one from your phone. Our pharmacist will review it and call you back to confirm.</p>
+
+        <form method="POST" action="{{ url_for('prescription_submit') }}" enctype="multipart/form-data" id="rxForm">
+            <!-- Tapping this opens the camera on phones (capture), or a file picker on desktop -->
+            <label class="rx-dropzone" for="rxPhoto" id="rxDrop">
+                <span class="ic">📷</span>
+                <span class="big">Tap to take a photo</span>
+                <span class="small">or choose an existing photo</span>
+            </label>
+            <input type="file" id="rxPhoto" name="photo" accept="image/*" capture="environment"
+                   style="display:none;" required>
+
+            <div class="rx-preview" id="rxPreview">
+                <img id="rxPreviewImg" src="" alt="Prescription preview">
+                <div class="fname" id="rxFname"></div>
+            </div>
+
+            <div class="rx-field" style="margin-top:18px;">
+                <label for="rxName">Your name</label>
+                <input type="text" id="rxName" name="name" placeholder="Full name"
+                       value="{{ current_user.name if current_user else '' }}">
+            </div>
+            <div class="rx-field">
+                <label for="rxPhone">Phone number *</label>
+                <input type="tel" id="rxPhone" name="phone" placeholder="(876) 000-0000" required
+                       value="{{ current_user.phone if current_user else '' }}">
+            </div>
+            <div class="rx-field">
+                <label for="rxNote">Note (optional)</label>
+                <textarea id="rxNote" name="note" placeholder="Anything we should know?"></textarea>
+            </div>
+
+            <button type="submit" class="rx-submit" id="rxSubmit">Send Prescription</button>
+        </form>
+
+        <div class="rx-callrow">
+            Prefer to talk to someone? <a href="tel:{{ pharmacy_phone_tel }}">📞 Call {{ pharmacy_phone }}</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const input   = document.getElementById('rxPhoto');
+    const drop     = document.getElementById('rxDrop');
+    const preview  = document.getElementById('rxPreview');
+    const prevImg  = document.getElementById('rxPreviewImg');
+    const fname    = document.getElementById('rxFname');
+    const form     = document.getElementById('rxForm');
+    const submit   = document.getElementById('rxSubmit');
+
+    input.addEventListener('change', function () {
+        const file = input.files && input.files[0];
+        if (!file) { preview.style.display = 'none'; return; }
+        fname.textContent = file.name;
+        const reader = new FileReader();
+        reader.onload = e => { prevImg.src = e.target.result; preview.style.display = 'block'; };
+        reader.readAsDataURL(file);
+        // Update the dropzone label to show a photo is attached
+        drop.querySelector('.big').textContent = '✓ Photo attached — tap to change';
+    });
+
+    form.addEventListener('submit', function () {
+        submit.disabled = true;
+        submit.textContent = 'Sending…';
+    });
+})();
+</script>
+{% endblock %}

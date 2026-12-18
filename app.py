@@ -21,6 +21,12 @@ app.secret_key = os.environ.get("SECRET_KEY", "pillbox_secret_2024")
 # Keep users logged in for a year (persistent, app-like login until they sign out).
 app.permanent_session_lifetime = datetime.timedelta(days=365)
 
+# ── Pharmacy contact info ─────────────────────────────────────────────────────
+# Single source of truth for the phone number. Change it here and it updates
+# everywhere (footer, Click-to-Call buttons, bottom nav, etc.).
+PHARMACY_PHONE_DISPLAY = "(876) 796-2601"   # shown to customers
+PHARMACY_PHONE_TEL     = "+18767962601"     # used in tel: links
+
 
 _MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -784,7 +790,7 @@ def checkout():
         emails.send_order_confirmation(order)
         session["cart"] = {}
         session["last_order_id"] = order["id"]
-        flash("Order placed successfully! Thank you for shopping at The PillBox Pharmacy.", "success")
+        flash("Order placed successfully! Thank you for shopping at Leeds Pharmacy.", "success")
         return redirect(url_for("order_confirmation"))
 
     total = round(cart_total(), 2)
@@ -814,7 +820,7 @@ def checkout_success():
         session["cart"] = {}
         session.pop("pending_order_id", None)
         session["last_order_id"] = order["id"]
-        flash("Payment successful! Thank you for shopping at The PillBox Pharmacy.", "success")
+        flash("Payment successful! Thank you for shopping at Leeds Pharmacy.", "success")
         return redirect(url_for("order_confirmation"))
 
     flash("We couldn't confirm your payment. If you were charged, please contact us.", "error")
@@ -952,6 +958,77 @@ def upload_avatar():
     users[str(uid)]["avatar"] = filename
     save_users(users)
     return jsonify({"success": True, "avatar": filename})
+
+
+# ── Prescription upload ───────────────────────────────────────────────────────
+
+def load_prescriptions():
+    return db.read_list("prescriptions")
+
+
+def save_prescriptions(prescriptions):
+    db.write_list("prescriptions", prescriptions)
+
+
+@app.route("/prescription", methods=["GET"])
+def prescription():
+    """Customer-facing page to photograph / upload a prescription."""
+    return render_template("prescription.html")
+
+
+@app.route("/prescription", methods=["POST"])
+def prescription_submit():
+    """Receive a prescription photo, store it, and record it for admin review."""
+    file = request.files.get("photo")
+    if not file or not file.filename:
+        flash("Please choose or take a photo of your prescription.", "error")
+        return redirect(url_for("prescription"))
+    if not allowed_file(file.filename):
+        flash("That file type isn't supported. Please upload a photo (JPG or PNG).", "error")
+        return redirect(url_for("prescription"))
+
+    ext = file.filename.rsplit(".", 1)[1].lower()
+    rx_id = uuid.uuid4().hex[:12]
+    filename = f"rx_{rx_id}.{ext}"
+    file.save(os.path.join(UPLOAD_FOLDER, filename))
+
+    record = {
+        "id":       rx_id,
+        "name":     request.form.get("name", "").strip(),
+        "phone":    request.form.get("phone", "").strip(),
+        "note":     request.form.get("note", "").strip(),
+        "filename": filename,
+        "status":   "new",
+        "created":  datetime.datetime.now().isoformat(timespec="seconds"),
+    }
+    prescriptions = load_prescriptions()
+    prescriptions.append(record)
+    save_prescriptions(prescriptions)
+
+    flash("Thank you! Your prescription has been sent. We'll call you shortly to confirm.", "success")
+    return redirect(url_for("prescription"))
+
+
+@app.route("/admin/prescriptions")
+@admin_required
+def admin_prescriptions():
+    """Staff review of submitted prescriptions (newest first)."""
+    prescriptions = sorted(load_prescriptions(), key=lambda r: r.get("created", ""), reverse=True)
+    return render_template("admin/prescriptions.html", prescriptions=prescriptions)
+
+
+@app.route("/admin/prescriptions/status/<rx_id>", methods=["POST"])
+@admin_required
+def admin_prescription_status(rx_id):
+    """Mark a prescription as reviewed / done."""
+    new_status = request.form.get("status", "reviewed").strip()
+    prescriptions = load_prescriptions()
+    for r in prescriptions:
+        if r.get("id") == rx_id:
+            r["status"] = new_status
+            break
+    save_prescriptions(prescriptions)
+    return redirect(url_for("admin_prescriptions"))
 
 
 @app.route("/profile", methods=["POST"])
@@ -1518,7 +1595,6 @@ def _completed_returns_by_key():
         if r.get("key"):
             out[r["key"]] = (r.get("completed_at") or "")[:10]
     return out
-
 
 @app.route("/admin/returns")
 @admin_required

@@ -127,7 +127,7 @@
                         <span class="prod-orig">JMD {{ "%.0f"|format(p.original_price) }}</span>
                         <span class="prod-price sale">JMD {{ "%.0f"|format(p.effective_price) }}</span>
                     </div>
-                    <button class="add" onclick="addToCart({{ p.id }}, this)">+</button>
+                    <a class="add" href="tel:{{ pharmacy_phone_tel }}" title="Call to order" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">📞</a>
                 </div>
             </div>
         </div>
@@ -157,7 +157,7 @@
                         <span class="prod-price">JMD {{ "%.0f"|format(p.effective_price) }}</span>
                         {% endif %}
                     </div>
-                    <button class="add" onclick="addToCart({{ p.id }}, this)">+</button>
+                    <a class="add" href="tel:{{ pharmacy_phone_tel }}" title="Call to order" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">📞</a>
                 </div>
             </div>
         </div>

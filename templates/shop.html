@@ -140,7 +140,7 @@
                             <span class="product-price">JMD {{ "%.0f"|format(product.effective_price) }}</span>
                             {% endif %}
                         </div>
-                        <button class="add-btn" onclick="addToCart({{ product.id }}, this)">+</button>
+                        <a class="add-btn" href="tel:{{ pharmacy_phone_tel }}" title="Call to order" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">📞</a>
                     </div>
                 </div>
             </div>

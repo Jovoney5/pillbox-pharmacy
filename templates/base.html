@@ -662,6 +662,7 @@
         <div class="sub-nav-row">
             <a href="{{ url_for('index') }}">Home</a>
             <a href="{{ url_for('shop') }}">Shop</a>
+            <a href="{{ url_for('prescription') }}">📋 Prescription</a>
             <a href="{{ url_for('about') }}">About</a>
             <a href="{{ url_for('contact') }}">Contact</a>
             {% if is_admin %}<a href="{{ url_for('admin_dashboard') }}">⚙️ Admin</a>{% endif %}
@@ -699,13 +700,14 @@
         </div>
         <div>
             <h4>Help</h4>
+            <a href="{{ url_for('prescription') }}">Upload Prescription</a><br>
             <a href="{{ url_for('contact') }}">Contact Us</a><br>
             <a href="{{ url_for('about') }}">About Us</a>
         </div>
         <div>
             <h4>Contact</h4>
             <p>📍 Savanna-la-mar, Westmoreland</p>
-            <p>📞 (876) 555-1234</p>
+            <p>📞 <a href="tel:{{ pharmacy_phone_tel }}" style="color:inherit;">{{ pharmacy_phone }}</a></p>
             <p>🕐 Mon–Sat: 8am – 9pm</p>
         </div>
     </div>
@@ -722,12 +724,10 @@
     <a href="#" onclick="openScheduler(); return false;">
         <span class="ic">📅</span><span>BOOK APPOINTMENT</span>
     </a>
-    <a href="{{ url_for('cart') }}" id="bnCartLink" class="{{ 'active' if request.endpoint == 'cart' else '' }}">
-        <span class="ic">🛒</span>
-        {% if cart_count > 0 %}<span class="bn-badge">{{ cart_count }}</span>{% endif %}
-        <span>CART</span>
+    <a href="{{ url_for('prescription') }}" class="{{ 'active' if request.endpoint == 'prescription' else '' }}">
+        <span class="ic">📋</span><span>PRESCRIPTION</span>
     </a>
-    <a href="tel:+18765551234">
+    <a href="tel:{{ pharmacy_phone_tel }}">
         <span class="ic">📞</span><span>CALL</span>
     </a>
 </nav>
