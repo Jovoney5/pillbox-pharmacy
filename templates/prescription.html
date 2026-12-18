@@ -215,21 +215,45 @@
             showFallback("Your browser can't open the camera here. Please choose a photo instead.");
             return;
         }
-        try {
-            stream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-                audio: false
-            });
-            video.srcObject = stream;
-            await video.play();
-            setStatus('Hold prescription in the frame');
-            startAnalyzing();
-        } catch (err) {
-            showFallback("We couldn't access your camera. You can still choose a photo from your phone.");
+        // Try the rear camera first; if that fails, fall back to any camera.
+        // Some phones reject the facingMode/high-res constraints, so we retry
+        // progressively simpler requests before giving up.
+        const attempts = [
+            { video: { facingMode: { ideal: 'environment' } }, audio: false },
+            { video: { facingMode: 'environment' }, audio: false },
+            { video: true, audio: false }
+        ];
+        let lastErr = null;
+        for (const constraints of attempts) {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = stream;
+                await video.play();
+                setStatus('Hold prescription in the frame');
+                startAnalyzing();
+                return;
+            } catch (err) {
+                lastErr = err;
+                // Permission denied won't be fixed by a simpler request — stop early.
+                if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) break;
+            }
         }
+        showFallback(lastErr);
     }
 
-    function showFallback(message) {
+    function showFallback(err) {
+        let message = "We couldn't open your camera. You can still choose a photo from your phone below.";
+        const name = err && err.name;
+        if (name === 'NotAllowedError' || name === 'SecurityError') {
+            message = "Camera access is blocked. Tap the 🔒/ⓘ icon in your browser's address bar → allow Camera, then reload. Or choose a photo below.";
+        } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+            message = "No camera was found on this device. Please choose a photo from your phone instead.";
+        } else if (name === 'NotReadableError') {
+            message = "Your camera is in use by another app. Close other camera apps, then reload — or choose a photo below.";
+        }
+        if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+            message = "The camera only works over a secure (https) connection. Please open the site with https://, or choose a photo below.";
+        }
         camError.textContent = message;
         camError.style.display = 'block';
         setStatus('Camera unavailable');
