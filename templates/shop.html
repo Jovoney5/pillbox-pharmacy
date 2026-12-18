@@ -84,6 +84,9 @@
         transition: background 0.18s;
     }
     .add-btn:hover { background: var(--purple-light); }
+    /* Call-to-order button — green so it reads clearly as a phone action. */
+    .add-btn.call-btn { background: #16a34a; }
+    .add-btn.call-btn:hover { background: #15803d; }
 
     .empty-state { text-align: center; padding: 60px 20px; color: var(--gray-600); }
     .empty-state .icon { font-size: 3rem; margin-bottom: 16px; }
@@ -140,7 +143,7 @@
                             <span class="product-price">JMD {{ "%.0f"|format(product.effective_price) }}</span>
                             {% endif %}
                         </div>
-                        <a class="add-btn" href="tel:{{ pharmacy_phone_tel }}" title="Call to order" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">📞</a>
+                        <a class="add-btn call-btn" href="tel:{{ pharmacy_phone_tel }}" title="Call to order" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">📞</a>
                     </div>
                 </div>
             </div>

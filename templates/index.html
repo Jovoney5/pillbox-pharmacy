@@ -60,6 +60,9 @@
         border-radius: 7px; padding: 7px 12px; font-size: 0.8rem; font-weight: 700; font-family: inherit;
     }
     .add:hover { background: var(--purple-light); }
+    /* Call-to-order button — green so it reads clearly as a phone action. */
+    .add.call-btn { background: #16a34a; }
+    .add.call-btn:hover { background: #15803d; }
 
     /* ===== DEAL BADGE ===== */
     .prod { position: relative; }
@@ -127,7 +130,7 @@
                         <span class="prod-orig">JMD {{ "%.0f"|format(p.original_price) }}</span>
                         <span class="prod-price sale">JMD {{ "%.0f"|format(p.effective_price) }}</span>
                     </div>
-                    <a class="add" href="tel:{{ pharmacy_phone_tel }}" title="Call to order" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">📞</a>
+                    <a class="add call-btn" href="tel:{{ pharmacy_phone_tel }}" title="Call to order" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">📞</a>
                 </div>
             </div>
         </div>
@@ -157,7 +160,7 @@
                         <span class="prod-price">JMD {{ "%.0f"|format(p.effective_price) }}</span>
                         {% endif %}
                     </div>
-                    <a class="add" href="tel:{{ pharmacy_phone_tel }}" title="Call to order" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">📞</a>
+                    <a class="add call-btn" href="tel:{{ pharmacy_phone_tel }}" title="Call to order" style="text-decoration:none; display:flex; align-items:center; justify-content:center;">📞</a>
                 </div>
             </div>
         </div>
