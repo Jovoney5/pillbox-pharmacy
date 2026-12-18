@@ -1028,18 +1028,38 @@ def prescription_submit():
 def admin_prescription_image(rx_id):
     """Serve a prescription photo straight from the DB (base64), or fall back to
     an on-disk file for older records saved before DB-image storage."""
+    from flask import Response, send_from_directory
     rx = next((r for r in load_prescriptions() if r.get("id") == rx_id), None)
     if not rx:
-        return "Not found", 404
+        return _placeholder_png_response("Not found")
     if rx.get("image_b64"):
         data = base64.b64decode(rx["image_b64"])
-        from flask import Response
         return Response(data, mimetype=rx.get("mime", "image/jpeg"))
-    # Legacy: file saved to disk
+    # Legacy: file saved to disk before images were stored in the DB. That disk
+    # is ephemeral on Render and gets wiped on redeploy, so the file may be gone.
     if rx.get("filename"):
-        from flask import send_from_directory
-        return send_from_directory(UPLOAD_FOLDER, rx["filename"])
-    return "No image", 404
+        path = os.path.join(UPLOAD_FOLDER, rx["filename"])
+        if os.path.exists(path):
+            return send_from_directory(UPLOAD_FOLDER, rx["filename"])
+    # Nothing to show — return a readable placeholder image instead of a broken
+    # 404 so the admin thumbnail/lightbox renders cleanly.
+    return _placeholder_png_response("Image unavailable")
+
+
+def _placeholder_png_response(label):
+    """A small SVG 'no image' placeholder, so missing prescription photos show a
+    clear message instead of a broken-image icon."""
+    from flask import Response
+    svg = (
+        "<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'>"
+        "<rect width='100%' height='100%' fill='#f1f0fb'/>"
+        "<text x='50%' y='46%' font-family='sans-serif' font-size='20' "
+        "fill='#7c5cff' text-anchor='middle'>\U0001F4F7 No photo</text>"
+        f"<text x='50%' y='58%' font-family='sans-serif' font-size='14' "
+        f"fill='#888' text-anchor='middle'>{label}</text>"
+        "</svg>"
+    )
+    return Response(svg, mimetype="image/svg+xml")
 
 
 @app.route("/admin/prescriptions")
