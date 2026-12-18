@@ -2,6 +2,7 @@ import os
 from dotenv import load_dotenv
 load_dotenv()  # read .env into environment (for MAIL_* settings, etc.)
 import uuid
+import base64
 import random
 import string
 import secrets
@@ -991,15 +992,21 @@ def prescription_submit():
 
     ext = file.filename.rsplit(".", 1)[1].lower()
     rx_id = uuid.uuid4().hex[:12]
-    filename = f"rx_{rx_id}.{ext}"
-    file.save(os.path.join(UPLOAD_FOLDER, filename))
+
+    # Store the image bytes IN THE DATABASE (base64) so it always travels with
+    # the record. Render's local disk isn't reliable for runtime uploads, so a
+    # file-on-disk would 404 after a redeploy — the DB blob never does.
+    raw = file.read()
+    mime = "image/jpeg" if ext in ("jpg", "jpeg") else f"image/{ext}"
+    b64 = base64.b64encode(raw).decode("ascii")
 
     record = {
         "id":       rx_id,
         "name":     request.form.get("name", "").strip(),
         "phone":    request.form.get("phone", "").strip(),
         "note":     request.form.get("note", "").strip(),
-        "filename": filename,
+        "mime":     mime,
+        "image_b64": b64,
         "status":   "new",
         "created":  datetime.datetime.now().isoformat(timespec="seconds"),
     }
@@ -1009,6 +1016,25 @@ def prescription_submit():
 
     flash("Thank you! Your prescription has been sent. We'll call you shortly to confirm.", "success")
     return redirect(url_for("prescription"))
+
+
+@app.route("/admin/prescriptions/image/<rx_id>")
+@admin_required
+def admin_prescription_image(rx_id):
+    """Serve a prescription photo straight from the DB (base64), or fall back to
+    an on-disk file for older records saved before DB-image storage."""
+    rx = next((r for r in load_prescriptions() if r.get("id") == rx_id), None)
+    if not rx:
+        return "Not found", 404
+    if rx.get("image_b64"):
+        data = base64.b64decode(rx["image_b64"])
+        from flask import Response
+        return Response(data, mimetype=rx.get("mime", "image/jpeg"))
+    # Legacy: file saved to disk
+    if rx.get("filename"):
+        from flask import send_from_directory
+        return send_from_directory(UPLOAD_FOLDER, rx["filename"])
+    return "No image", 404
 
 
 @app.route("/admin/prescriptions")

@@ -30,38 +30,49 @@
         .admin-main h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
         .sub { color: var(--gray-600); font-size: 0.9rem; margin-bottom: 20px; }
 
-        .rx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
-        .rx-item { background: #fff; border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; position: relative; border: 2px solid transparent; transition: box-shadow .15s; }
-        /* Highlight brand-new (unreviewed) prescriptions so they stand out */
-        .rx-item.is-new { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(217,119,6,0.18), var(--shadow); }
-        .rx-item.is-new::before {
-            content: "NEW"; position: absolute; top: 10px; left: 10px; z-index: 2;
-            background: var(--amber); color: #fff; font-size: 0.68rem; font-weight: 800;
-            letter-spacing: 0.06em; padding: 3px 9px; border-radius: 20px;
-            box-shadow: 0 2px 6px rgba(217,119,6,0.4);
+        /* ── Inbox-style list ── */
+        .rx-list { display: flex; flex-direction: column; gap: 10px; max-width: 860px; }
+        .rx-row {
+            display: flex; align-items: center; gap: 14px;
+            background: #fff; border-radius: 12px; box-shadow: var(--shadow);
+            padding: 12px 14px; border-left: 4px solid transparent;
+            cursor: pointer; transition: box-shadow .15s, transform .08s;
         }
-        .corner-ribbon { display: none; }
-        .view-btn { background: var(--purple); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: 0.82rem; cursor: pointer; font-family: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-        .view-btn:hover { background: var(--purple-light); }
-        .rx-item a.photo { display: block; background: var(--gray-100); }
-        .rx-item a.photo img { width: 100%; height: 220px; object-fit: contain; background: #fff; display: block; }
-        .rx-body { padding: 14px 16px; flex: 1; display: flex; flex-direction: column; }
-        .rx-name { font-weight: 800; font-size: 1rem; }
-        .rx-meta { font-size: 0.82rem; color: var(--gray-600); margin-top: 2px; }
-        .rx-meta a { color: var(--purple); font-weight: 600; }
-        .rx-note { font-size: 0.85rem; color: var(--gray-700); margin-top: 8px; background: var(--gray-50); border-radius: 8px; padding: 8px 10px; }
-        .rx-foot { margin-top: auto; padding-top: 12px; display: flex; align-items: center; gap: 8px; }
-        .badge { display: inline-block; border-radius: 10px; padding: 2px 9px; font-size: 0.72rem; font-weight: 700; }
-        .badge.new { background: #fef3c7; color: var(--amber); }
-        .badge.reviewed { background: #dcfce7; color: var(--green); }
-        .mark-btn { margin-left: auto; background: var(--purple); color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-weight: 700; font-size: 0.8rem; cursor: pointer; font-family: inherit; }
-        .mark-btn:hover { background: var(--purple-light); }
-        .mark-btn.undo { background: #fff; border: 1.5px solid var(--gray-200); color: var(--gray-700); }
+        .rx-row:hover { box-shadow: 0 4px 16px rgba(90,30,150,0.16); }
+        .rx-row:active { transform: scale(0.997); }
+        /* highlight new (unreviewed) rows */
+        .rx-row.is-new { border-left-color: var(--amber); background: #fffbf3; }
 
-        .empty { background: #fff; border-radius: 14px; box-shadow: var(--shadow); padding: 50px 20px; text-align: center; color: var(--gray-600); }
+        .rx-thumb {
+            width: 64px; height: 64px; flex-shrink: 0; border-radius: 10px;
+            object-fit: cover; background: var(--gray-100); border: 1px solid var(--gray-200);
+        }
+        .rx-main { flex: 1; min-width: 0; }
+        .rx-top { display: flex; align-items: center; gap: 8px; }
+        .rx-name { font-weight: 700; font-size: 0.98rem; }
+        .badge { display: inline-block; border-radius: 10px; padding: 2px 9px; font-size: 0.68rem; font-weight: 800; letter-spacing: .03em; }
+        .badge.new { background: var(--amber); color: #fff; }
+        .badge.reviewed { background: #dcfce7; color: var(--green); }
+        .rx-sub { font-size: 0.82rem; color: var(--gray-600); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .rx-sub a { color: var(--purple); font-weight: 600; }
+        .rx-note { font-size: 0.8rem; color: var(--gray-700); margin-top: 3px; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .rx-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .view-btn { background: var(--purple); color: #fff; border: none; border-radius: 8px; padding: 9px 16px; font-weight: 700; font-size: 0.84rem; cursor: pointer; font-family: inherit; }
+        .view-btn:hover { background: var(--purple-light); }
+        .mark-btn { background: #fff; border: 1.5px solid var(--gray-200); color: var(--gray-700); border-radius: 8px; padding: 9px 14px; font-weight: 700; font-size: 0.82rem; cursor: pointer; font-family: inherit; }
+        .mark-btn:hover { border-color: var(--purple); color: var(--purple-dark); }
+        .mark-btn.done { color: var(--green); border-color: #bbf7d0; }
+
+        .empty { background: #fff; border-radius: 14px; box-shadow: var(--shadow); padding: 50px 20px; text-align: center; color: var(--gray-600); max-width: 860px; }
         .empty .ic { font-size: 2.6rem; display: block; margin-bottom: 10px; }
 
-        @media (max-width: 760px) { .sidebar { width: 64px; padding: 20px 8px; } .sidebar-logo p, .sidebar-nav span:not(.icon) { display: none; } .admin-main { padding: 18px 14px; } }
+        @media (max-width: 760px) {
+            .sidebar { width: 64px; padding: 20px 8px; } .sidebar-logo p, .sidebar-nav span:not(.icon) { display: none; }
+            .admin-main { padding: 18px 14px; }
+            .rx-actions { flex-direction: column; gap: 6px; }
+            .rx-note { display: none; }
+        }
     </style>
 </head>
 <body>
@@ -91,44 +102,43 @@
 
     <div class="admin-main">
         <h1>Prescriptions</h1>
-        <p class="sub">Prescriptions customers have sent in. Tap a photo to view it full size, then call the customer to confirm.</p>
+        <p class="sub">Prescriptions customers have sent in. Click a row (or View) to see the full picture, then call the customer to confirm.</p>
 
         {% if prescriptions %}
-        <div class="rx-grid">
+        <div class="rx-list">
             {% for rx in prescriptions %}
-            {% set img_url = url_for('static', filename='uploads/' ~ rx.filename) %}
-            <div class="rx-item {{ 'is-new' if rx.status != 'reviewed' else '' }}">
-                <a class="photo" href="#" onclick="viewRx('{{ img_url }}', {{ (rx.name or 'Customer')|tojson }}); return false;">
-                    <img src="{{ img_url }}" alt="Prescription from {{ rx.name or 'customer' }}">
-                </a>
-                <div class="rx-body">
-                    <div class="rx-name">{{ rx.name or 'Unnamed customer' }}</div>
-                    <div class="rx-meta">
-                        {% if rx.phone %}📞 <a href="tel:{{ rx.phone }}">{{ rx.phone }}</a> · {% endif %}
-                        {{ rx.created|nicedate if rx.created else '' }}
-                    </div>
-                    {% if rx.note %}<div class="rx-note">{{ rx.note }}</div>{% endif %}
-                    <div class="rx-foot">
+            {% set img_url = url_for('admin_prescription_image', rx_id=rx.id) %}
+            <div class="rx-row {{ 'is-new' if rx.status != 'reviewed' else '' }}"
+                 onclick="viewRx('{{ img_url }}', {{ (rx.name or 'Customer')|tojson }})">
+                <img class="rx-thumb" src="{{ img_url }}" alt="Prescription" loading="lazy">
+                <div class="rx-main">
+                    <div class="rx-top">
+                        <span class="rx-name">{{ rx.name or 'Unnamed customer' }}</span>
                         {% if rx.status == 'reviewed' %}
                         <span class="badge reviewed">Reviewed</span>
                         {% else %}
-                        <span class="badge new">New</span>
-                        {% endif %}
-                        <a class="view-btn" href="#" onclick="viewRx('{{ img_url }}', {{ (rx.name or 'Customer')|tojson }}); return false;" style="margin-left:auto;">👁 View</a>
-                    </div>
-                    <div class="rx-foot" style="padding-top:8px;">
-                        {% if rx.status == 'reviewed' %}
-                        <form method="POST" action="{{ url_for('admin_prescription_status', rx_id=rx.id) }}" style="width:100%;">
-                            <input type="hidden" name="status" value="new">
-                            <button type="submit" class="mark-btn undo" style="width:100%;">Mark as new</button>
-                        </form>
-                        {% else %}
-                        <form method="POST" action="{{ url_for('admin_prescription_status', rx_id=rx.id) }}" style="width:100%;">
-                            <input type="hidden" name="status" value="reviewed">
-                            <button type="submit" class="mark-btn" style="width:100%;">✓ Mark reviewed</button>
-                        </form>
+                        <span class="badge new">NEW</span>
                         {% endif %}
                     </div>
+                    <div class="rx-sub">
+                        {% if rx.phone %}📞 <a href="tel:{{ rx.phone }}" onclick="event.stopPropagation()">{{ rx.phone }}</a> · {% endif %}
+                        {{ rx.created|nicedate if rx.created else '' }}
+                    </div>
+                    {% if rx.note %}<div class="rx-note">"{{ rx.note }}"</div>{% endif %}
+                </div>
+                <div class="rx-actions" onclick="event.stopPropagation()">
+                    <button class="view-btn" onclick="viewRx('{{ img_url }}', {{ (rx.name or 'Customer')|tojson }})">👁 View</button>
+                    {% if rx.status == 'reviewed' %}
+                    <form method="POST" action="{{ url_for('admin_prescription_status', rx_id=rx.id) }}">
+                        <input type="hidden" name="status" value="new">
+                        <button type="submit" class="mark-btn">Mark new</button>
+                    </form>
+                    {% else %}
+                    <form method="POST" action="{{ url_for('admin_prescription_status', rx_id=rx.id) }}">
+                        <input type="hidden" name="status" value="reviewed">
+                        <button type="submit" class="mark-btn done">✓ Reviewed</button>
+                    </form>
+                    {% endif %}
                 </div>
             </div>
             {% endfor %}
@@ -165,7 +175,6 @@
         document.getElementById('rxLightbox').style.display = 'flex';
     }
     function closeRx(e) {
-        // close when clicking the backdrop (not the image) or the Close button
         if (!e || e.target.id === 'rxLightbox') {
             document.getElementById('rxLightbox').style.display = 'none';
         }
