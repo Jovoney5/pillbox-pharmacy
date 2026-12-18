@@ -206,6 +206,32 @@ def write_users(users):
     _replace_rows("users", [(uid, rec) for uid, rec in users.items()])
 
 
+# ── Seed from the in-code snapshot (seed_data.py) ─────────────────────────────
+
+def seed_from_py():
+    """
+    Seed any EMPTY table from the committed snapshot in seed_data.py. Only fills
+    tables that currently have zero rows, so it's safe to run on every startup
+    and will never overwrite data already live on the server (e.g. Render).
+    """
+    init_db()
+    try:
+        import seed_data
+    except Exception as e:
+        print(f"[db] no seed_data to load: {e}")
+        return
+
+    for table, records in getattr(seed_data, "SEED_LISTS", {}).items():
+        if records and _count(table) == 0:
+            write_list(table, records)
+            print(f"[db] seeded {len(records)} rows into '{table}'")
+
+    users = getattr(seed_data, "SEED_USERS", {})
+    if users and _count("users") == 0:
+        write_users(users)
+        print(f"[db] seeded {len(users)} users")
+
+
 # ── One-time migration from the old JSON files ────────────────────────────────
 
 def migrate_from_json(base_dir, default_staff=None):
