@@ -154,33 +154,65 @@
 
 <!-- ===== Full-picture lightbox ===== -->
 <div id="rxLightbox" onclick="closeRx(event)"
-     style="position:fixed; inset:0; background:rgba(10,8,20,0.9); z-index:2000; display:none;
-            align-items:center; justify-content:center; padding:20px; flex-direction:column;">
-    <div id="rxLightboxTitle" style="color:#fff; font-weight:700; font-size:1rem; margin-bottom:12px;"></div>
-    <img id="rxLightboxImg" src="" alt="Prescription full view"
-         style="max-width:95vw; max-height:78vh; border-radius:10px; background:#fff; object-fit:contain; box-shadow:0 10px 40px rgba(0,0,0,0.5);">
-    <div style="margin-top:16px; display:flex; gap:10px;">
-        <a id="rxLightboxOpen" href="#" target="_blank"
-           style="background:#fff; color:#1a1230; font-weight:700; font-size:0.86rem; padding:10px 18px; border-radius:10px; text-decoration:none;">⤢ Open full size</a>
-        <button onclick="closeRx()"
-                style="background:rgba(255,255,255,0.15); color:#fff; border:none; font-weight:700; font-size:0.86rem; padding:10px 18px; border-radius:10px; cursor:pointer; font-family:inherit;">Close</button>
+     style="position:fixed; inset:0; background:rgba(10,8,20,0.94); z-index:2000; display:none; flex-direction:column;">
+
+    <!-- Top bar: title + zoom controls + close X -->
+    <div style="flex:0 0 auto; display:flex; align-items:center; gap:12px; padding:14px 18px; color:#fff;">
+        <div id="rxLightboxTitle" style="font-weight:700; font-size:1rem; flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></div>
+        <button onclick="zoomRx(-0.25)" title="Zoom out"
+                style="background:rgba(255,255,255,0.15); color:#fff; border:none; width:40px; height:40px; border-radius:10px; cursor:pointer; font-size:1.2rem; font-weight:700;">–</button>
+        <button onclick="zoomRx(0.25)" title="Zoom in"
+                style="background:rgba(255,255,255,0.15); color:#fff; border:none; width:40px; height:40px; border-radius:10px; cursor:pointer; font-size:1.2rem; font-weight:700;">+</button>
+        <button onclick="resetRx()" title="Fit to screen"
+                style="background:rgba(255,255,255,0.15); color:#fff; border:none; height:40px; padding:0 14px; border-radius:10px; cursor:pointer; font-size:0.85rem; font-weight:700; font-family:inherit;">Fit</button>
+        <a id="rxLightboxOpen" href="#" target="_blank" title="Open original in new tab"
+           style="background:rgba(255,255,255,0.15); color:#fff; height:40px; padding:0 14px; border-radius:10px; text-decoration:none; font-size:0.85rem; font-weight:700; display:flex; align-items:center;">⤢ Open</a>
+        <button onclick="closeRx()" title="Close (Esc)" aria-label="Close"
+                style="background:#fff; color:#1a1230; border:none; width:40px; height:40px; border-radius:10px; cursor:pointer; font-size:1.3rem; font-weight:700; line-height:1;">✕</button>
+    </div>
+
+    <!-- Scrollable image stage: image can grow bigger than the screen and you pan/scroll to read it -->
+    <div id="rxStage" onclick="closeRx(event)"
+         style="flex:1 1 auto; overflow:auto; display:flex; align-items:flex-start; justify-content:center; padding:0 20px 24px;">
+        <img id="rxLightboxImg" src="" alt="Prescription full view" onclick="event.stopPropagation(); zoomRx(0.25);"
+             style="max-width:100%; height:auto; border-radius:10px; background:#fff; box-shadow:0 10px 40px rgba(0,0,0,0.5); transform-origin:top center; cursor:zoom-in;">
     </div>
 </div>
 
 <script>
+    let rxZoom = 1;
+    function applyRxZoom() {
+        const img = document.getElementById('rxLightboxImg');
+        img.style.transform = 'scale(' + rxZoom + ')';
+        img.style.cursor = rxZoom >= 3 ? 'zoom-out' : 'zoom-in';
+    }
+    function zoomRx(delta) {
+        rxZoom = Math.min(4, Math.max(0.5, rxZoom + delta));
+        if (rxZoom >= 3.99 && delta > 0) rxZoom = 1;  // click image again past max = reset to fit
+        applyRxZoom();
+    }
+    function resetRx() { rxZoom = 1; applyRxZoom(); document.getElementById('rxStage').scrollTop = 0; }
+
     function viewRx(url, name) {
         document.getElementById('rxLightboxImg').src = url;
         document.getElementById('rxLightboxOpen').href = url;
         document.getElementById('rxLightboxTitle').textContent = 'Prescription — ' + (name || 'Customer');
+        resetRx();
         document.getElementById('rxLightbox').style.display = 'flex';
+        document.body.style.overflow = 'hidden';  // stop the page behind from scrolling
     }
     function closeRx(e) {
-        if (!e || e.target.id === 'rxLightbox') {
+        // close when clicking the dark backdrop or the stage padding — not the image itself
+        if (!e || e.target.id === 'rxLightbox' || e.target.id === 'rxStage') {
             document.getElementById('rxLightbox').style.display = 'none';
+            document.body.style.overflow = '';
         }
     }
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') document.getElementById('rxLightbox').style.display = 'none';
+        if (document.getElementById('rxLightbox').style.display !== 'flex') return;
+        if (e.key === 'Escape') closeRx();
+        if (e.key === '+' || e.key === '=') zoomRx(0.25);
+        if (e.key === '-') zoomRx(-0.25);
     });
 </script>
 </body>
