@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Upload Prescription – Leeds Pharmacy{% endblock %}
+{% block title %}Send Prescription – Leeds Pharmacy{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -13,24 +13,81 @@
     .rx-card h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 6px; }
     .rx-card .lead { color: var(--gray-600); font-size: 0.92rem; margin-bottom: 22px; line-height: 1.6; }
 
-    .rx-dropzone {
-        border: 2.5px dashed var(--purple-light);
+    /* ── Scanner ── */
+    .scanner {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 3 / 4;
+        background: #0c0a14;
         border-radius: 14px;
-        background: var(--purple-pale);
-        padding: 30px 18px;
-        text-align: center;
-        cursor: pointer;
-        transition: background 0.18s, border-color 0.18s;
-        margin-bottom: 8px;
+        overflow: hidden;
+        margin-bottom: 14px;
     }
-    .rx-dropzone:hover { background: #ecd9ff; }
-    .rx-dropzone .ic { font-size: 2.6rem; display: block; margin-bottom: 8px; }
-    .rx-dropzone .big { font-weight: 700; color: var(--purple-dark); font-size: 1.02rem; }
-    .rx-dropzone .small { color: var(--gray-600); font-size: 0.82rem; margin-top: 4px; }
+    .scanner video, .scanner canvas.shot {
+        width: 100%; height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .scanner canvas.shot { display: none; }
+    .scanner.captured video { display: none; }
+    .scanner.captured canvas.shot { display: block; }
 
-    .rx-preview { margin: 14px 0; text-align: center; display: none; }
-    .rx-preview img { max-width: 100%; max-height: 300px; border-radius: 12px; border: 1.5px solid var(--gray-200); }
-    .rx-preview .fname { font-size: 0.8rem; color: var(--gray-600); margin-top: 6px; }
+    /* corner framing brackets */
+    .frame-guide { position: absolute; inset: 9%; pointer-events: none; }
+    .frame-guide span {
+        position: absolute; width: 30px; height: 30px;
+        border: 3px solid rgba(123,47,190,0.9);
+    }
+    .frame-guide .tl { top: 0; left: 0; border-right: none; border-bottom: none; border-radius: 6px 0 0 0; }
+    .frame-guide .tr { top: 0; right: 0; border-left: none; border-bottom: none; border-radius: 0 6px 0 0; }
+    .frame-guide .bl { bottom: 0; left: 0; border-right: none; border-top: none; border-radius: 0 0 0 6px; }
+    .frame-guide .br { bottom: 0; right: 0; border-left: none; border-top: none; border-radius: 0 0 6px 0; }
+
+    /* animated green scan line */
+    .scan-line {
+        position: absolute; left: 0; right: 0; height: 3px;
+        background: linear-gradient(90deg, transparent, #22e06b, transparent);
+        box-shadow: 0 0 14px 3px rgba(34,224,107,0.6);
+        animation: scanSweep 2.4s ease-in-out infinite;
+    }
+    @keyframes scanSweep {
+        0%   { top: 9%; }
+        50%  { top: 88%; }
+        100% { top: 9%; }
+    }
+    .scanner.captured .scan-line,
+    .scanner.captured .frame-guide { display: none; }
+
+    .scan-status {
+        position: absolute; left: 0; right: 0; bottom: 0;
+        padding: 10px 14px;
+        background: linear-gradient(transparent, rgba(0,0,0,0.75));
+        color: #fff; font-size: 0.86rem; font-weight: 600;
+        text-align: center;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .scan-status .dot { width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; }
+    .scan-status.ready .dot { background: #22e06b; }
+
+    .scan-controls { display: flex; gap: 10px; margin-bottom: 8px; }
+    .scan-btn {
+        flex: 1;
+        border: 1.5px solid var(--gray-200);
+        background: #fff;
+        color: var(--gray-700);
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 0.92rem;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: inherit;
+    }
+    .scan-btn.primary { background: var(--purple); color: #fff; border-color: var(--purple); }
+    .scan-btn.primary:hover { background: var(--purple-light); }
+    .scan-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .scan-fallback { text-align: center; margin-bottom: 8px; }
+    .scan-fallback label { color: var(--purple); font-size: 0.85rem; font-weight: 600; cursor: pointer; }
 
     .rx-field { margin-bottom: 14px; }
     .rx-field label { display: block; font-weight: 600; font-size: 0.86rem; margin-bottom: 5px; }
@@ -44,6 +101,9 @@
     }
     .rx-field textarea { resize: vertical; min-height: 64px; }
 
+    .rx-details { display: none; }
+    .rx-details.show { display: block; }
+
     .rx-submit {
         width: 100%;
         background: var(--purple);
@@ -55,57 +115,62 @@
         font-weight: 700;
         cursor: pointer;
         transition: background 0.18s;
+        margin-top: 4px;
     }
     .rx-submit:hover { background: var(--purple-light); }
     .rx-submit:disabled { opacity: 0.6; cursor: not-allowed; }
 
-    .rx-callrow {
-        text-align: center;
-        margin-top: 16px;
-        font-size: 0.86rem;
-        color: var(--gray-600);
-    }
+    .rx-callrow { text-align: center; margin-top: 16px; font-size: 0.86rem; color: var(--gray-600); }
     .rx-callrow a { color: var(--purple); font-weight: 700; text-decoration: none; }
+
+    .cam-error { background: #fef3c7; color: #92400e; border-radius: 10px; padding: 12px 14px; font-size: 0.85rem; margin-bottom: 12px; display: none; }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="rx-wrap">
     <div class="rx-card">
-        <h1>📋 Upload Your Prescription</h1>
-        <p class="lead">Snap a photo of your prescription or choose one from your phone. Our pharmacist will review it and call you back to confirm.</p>
+        <h1>📋 Send Prescription</h1>
+        <p class="lead">Hold your prescription inside the frame and keep steady — it scans automatically. Our pharmacist will review it and call you back to confirm.</p>
+
+        <div class="cam-error" id="camError"></div>
 
         <form method="POST" action="{{ url_for('prescription_submit') }}" enctype="multipart/form-data" id="rxForm">
-            <!-- Tapping this opens the camera on phones (capture), or a file picker on desktop -->
-            <label class="rx-dropzone" for="rxPhoto" id="rxDrop">
-                <span class="ic">📷</span>
-                <span class="big">Tap to take a photo</span>
-                <span class="small">or choose an existing photo</span>
-            </label>
-            <input type="file" id="rxPhoto" name="photo" accept="image/*" capture="environment"
-                   style="display:none;" required>
-
-            <div class="rx-preview" id="rxPreview">
-                <img id="rxPreviewImg" src="" alt="Prescription preview">
-                <div class="fname" id="rxFname"></div>
+            <div class="scanner" id="scanner">
+                <video id="camVideo" playsinline muted autoplay></video>
+                <canvas class="shot" id="shotCanvas"></canvas>
+                <div class="frame-guide"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span></div>
+                <div class="scan-line"></div>
+                <div class="scan-status" id="scanStatus"><span class="dot"></span><span id="scanMsg">Starting camera…</span></div>
             </div>
 
-            <div class="rx-field" style="margin-top:18px;">
-                <label for="rxName">Your name</label>
-                <input type="text" id="rxName" name="name" placeholder="Full name"
-                       value="{{ current_user.name if current_user else '' }}">
-            </div>
-            <div class="rx-field">
-                <label for="rxPhone">Phone number *</label>
-                <input type="tel" id="rxPhone" name="phone" placeholder="(876) 000-0000" required
-                       value="{{ current_user.phone if current_user else '' }}">
-            </div>
-            <div class="rx-field">
-                <label for="rxNote">Note (optional)</label>
-                <textarea id="rxNote" name="note" placeholder="Anything we should know?"></textarea>
+            <div class="scan-controls">
+                <button type="button" class="scan-btn" id="retakeBtn" style="display:none;">↺ Retake</button>
+                <button type="button" class="scan-btn primary" id="captureBtn">📸 Capture Now</button>
             </div>
 
-            <button type="submit" class="rx-submit" id="rxSubmit">Send Prescription</button>
+            <div class="scan-fallback">
+                <label for="rxPhoto">or choose an existing photo</label>
+                <input type="file" id="rxPhoto" name="photo" accept="image/*" style="display:none;">
+            </div>
+
+            <div class="rx-details" id="rxDetails">
+                <div class="rx-field" style="margin-top:12px;">
+                    <label for="rxName">Your name</label>
+                    <input type="text" id="rxName" name="name" placeholder="Full name"
+                           value="{{ current_user.name if current_user else '' }}">
+                </div>
+                <div class="rx-field">
+                    <label for="rxPhone">Phone number *</label>
+                    <input type="tel" id="rxPhone" name="phone" placeholder="(876) 000-0000"
+                           value="{{ current_user.phone if current_user else '' }}">
+                </div>
+                <div class="rx-field">
+                    <label for="rxNote">Note (optional)</label>
+                    <textarea id="rxNote" name="note" placeholder="Anything we should know?"></textarea>
+                </div>
+                <button type="submit" class="rx-submit" id="rxSubmit">Send Prescription</button>
+            </div>
         </form>
 
         <div class="rx-callrow">
@@ -118,29 +183,208 @@
 {% block extra_js %}
 <script>
 (function () {
-    const input   = document.getElementById('rxPhoto');
-    const drop     = document.getElementById('rxDrop');
-    const preview  = document.getElementById('rxPreview');
-    const prevImg  = document.getElementById('rxPreviewImg');
-    const fname    = document.getElementById('rxFname');
-    const form     = document.getElementById('rxForm');
-    const submit   = document.getElementById('rxSubmit');
+    const scanner   = document.getElementById('scanner');
+    const video     = document.getElementById('camVideo');
+    const canvas    = document.getElementById('shotCanvas');
+    const statusEl  = document.getElementById('scanStatus');
+    const msgEl     = document.getElementById('scanMsg');
+    const captureBtn= document.getElementById('captureBtn');
+    const retakeBtn = document.getElementById('retakeBtn');
+    const fileInput = document.getElementById('rxPhoto');
+    const details   = document.getElementById('rxDetails');
+    const phoneEl   = document.getElementById('rxPhone');
+    const form      = document.getElementById('rxForm');
+    const submit    = document.getElementById('rxSubmit');
+    const camError  = document.getElementById('camError');
 
-    input.addEventListener('change', function () {
-        const file = input.files && input.files[0];
-        if (!file) { preview.style.display = 'none'; return; }
-        fname.textContent = file.name;
-        const reader = new FileReader();
-        reader.onload = e => { prevImg.src = e.target.result; preview.style.display = 'block'; };
-        reader.readAsDataURL(file);
-        // Update the dropzone label to show a photo is attached
-        drop.querySelector('.big').textContent = '✓ Photo attached — tap to change';
+    let stream = null;
+    let analyzeTimer = null;
+    let prevFrame = null;       // downsized grayscale of previous frame
+    let steadyCount = 0;        // consecutive steady+bright frames
+    let captured = false;
+    const NEEDED_STEADY = 6;    // ~6 ticks of stillness (~1.5s) before auto-snap
+
+    function setStatus(text, ready) {
+        msgEl.textContent = text;
+        statusEl.classList.toggle('ready', !!ready);
+    }
+
+    // ── Start the live camera ──
+    async function startCamera() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showFallback("Your browser can't open the camera here. Please choose a photo instead.");
+            return;
+        }
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                audio: false
+            });
+            video.srcObject = stream;
+            await video.play();
+            setStatus('Hold prescription in the frame');
+            startAnalyzing();
+        } catch (err) {
+            showFallback("We couldn't access your camera. You can still choose a photo from your phone.");
+        }
+    }
+
+    function showFallback(message) {
+        camError.textContent = message;
+        camError.style.display = 'block';
+        setStatus('Camera unavailable');
+        captureBtn.textContent = '📷 Choose Photo';
+        captureBtn.onclick = () => fileInput.click();
+    }
+
+    // ── Steadiness + brightness analysis ──
+    // We downscale each frame, compare it to the previous one, and measure
+    // brightness. When the frame stops changing (phone held still) and is
+    // bright enough, we count up; after NEEDED_STEADY ticks we auto-capture.
+    const SW = 48, SH = 64;                 // tiny sample size for speed
+    const sampleCanvas = document.createElement('canvas');
+    sampleCanvas.width = SW; sampleCanvas.height = SH;
+    const sctx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+
+    function grabSample() {
+        sctx.drawImage(video, 0, 0, SW, SH);
+        const data = sctx.getImageData(0, 0, SW, SH).data;
+        const gray = new Float32Array(SW * SH);
+        let brightSum = 0;
+        for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+            const g = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+            gray[j] = g;
+            brightSum += g;
+        }
+        return { gray, brightness: brightSum / (SW * SH) };
+    }
+
+    function frameDiff(a, b) {
+        let diff = 0;
+        for (let i = 0; i < a.length; i++) diff += Math.abs(a[i] - b[i]);
+        return diff / a.length;   // avg per-pixel change (0–255)
+    }
+
+    function startAnalyzing() {
+        analyzeTimer = setInterval(() => {
+            if (captured || video.readyState < 2) return;
+            const { gray, brightness } = grabSample();
+
+            if (brightness < 45) {               // too dark
+                steadyCount = 0; prevFrame = gray;
+                setStatus('Too dark — find better light', false);
+                return;
+            }
+
+            if (prevFrame) {
+                const d = frameDiff(gray, prevFrame);
+                if (d < 7) {                      // very little change = steady
+                    steadyCount++;
+                    const left = NEEDED_STEADY - steadyCount;
+                    if (steadyCount >= NEEDED_STEADY) {
+                        capture();
+                    } else if (left <= 3) {
+                        setStatus('Hold steady… ' + left, true);
+                    } else {
+                        setStatus('Hold steady…', true);
+                    }
+                } else {
+                    steadyCount = 0;
+                    setStatus('Line up the prescription', false);
+                }
+            }
+            prevFrame = gray;
+        }, 250);
+    }
+
+    // ── Capture the full-resolution frame ──
+    function capture() {
+        if (captured) return;
+        captured = true;
+        clearInterval(analyzeTimer);
+
+        const w = video.videoWidth || 1080;
+        const h = video.videoHeight || 1440;
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(video, 0, 0, w, h);
+
+        canvas.toBlob((blob) => {
+            // Put the captured image into the file input so it submits normally
+            const file = new File([blob], 'prescription.jpg', { type: 'image/jpeg' });
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            fileInput.files = dt.files;
+
+            scanner.classList.add('captured');
+            setStatus('✓ Captured — check it looks clear', true);
+            captureBtn.textContent = '✓ Looks good';
+            retakeBtn.style.display = 'block';
+            details.classList.add('show');
+            stopCamera();
+        }, 'image/jpeg', 0.9);
+    }
+
+    function stopCamera() {
+        if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    }
+
+    // ── Controls ──
+    captureBtn.addEventListener('click', () => {
+        if (!captured) { capture(); }
+        else { details.scrollIntoView({ behavior: 'smooth' }); }
     });
 
-    form.addEventListener('submit', function () {
+    retakeBtn.addEventListener('click', () => {
+        captured = false; steadyCount = 0; prevFrame = null;
+        scanner.classList.remove('captured');
+        retakeBtn.style.display = 'none';
+        captureBtn.textContent = '📸 Capture Now';
+        details.classList.remove('show');
+        fileInput.value = '';
+        startCamera();
+    });
+
+    // Fallback: user picks an existing photo
+    fileInput.addEventListener('change', () => {
+        if (!fileInput.files || !fileInput.files[0]) return;
+        captured = true;
+        clearInterval(analyzeTimer);
+        stopCamera();
+        const reader = new FileReader();
+        reader.onload = e => {
+            const img = new Image();
+            img.onload = () => {
+                canvas.width = img.width; canvas.height = img.height;
+                canvas.getContext('2d').drawImage(img, 0, 0);
+                scanner.classList.add('captured');
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(fileInput.files[0]);
+        setStatus('✓ Photo selected', true);
+        retakeBtn.style.display = 'block';
+        details.classList.add('show');
+    });
+
+    // ── Submit guards ──
+    form.addEventListener('submit', (e) => {
+        if (!fileInput.files || !fileInput.files[0]) {
+            e.preventDefault();
+            alert('Please scan or choose a prescription photo first.');
+            return;
+        }
+        if (!phoneEl.value.trim()) {
+            e.preventDefault();
+            alert('Please enter your phone number so we can call you back.');
+            phoneEl.focus();
+            return;
+        }
         submit.disabled = true;
         submit.textContent = 'Sending…';
     });
+
+    window.addEventListener('pagehide', stopCamera);
+    startCamera();
 })();
 </script>
 {% endblock %}
