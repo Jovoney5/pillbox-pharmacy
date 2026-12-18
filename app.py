@@ -129,11 +129,6 @@ DEFAULT_STAFF = [
 # re-run — it won't overwrite tables that already have data).
 db.migrate_from_json(os.path.dirname(__file__), default_staff=DEFAULT_STAFF)
 
-# Seed any still-empty table from the committed snapshot (seed_data.py). This is
-# how local data ships to Render: it fills empty tables only, never overwriting
-# rows already live on the server.
-db.seed_from_py()
-
 
 # ── Product persistence ──────────────────────────────────────────────────────
 
