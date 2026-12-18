@@ -161,7 +161,7 @@
                            value="{{ current_user.name if current_user else '' }}">
                 </div>
                 <div class="rx-field">
-                    <label for="rxPhone">Phone number *</label>
+                    <label for="rxPhone">Phone number (optional)</label>
                     <input type="tel" id="rxPhone" name="phone" placeholder="(876) 000-0000"
                            value="{{ current_user.phone if current_user else '' }}">
                 </div>
@@ -397,12 +397,7 @@
             alert('Please scan or choose a prescription photo first.');
             return;
         }
-        if (!phoneEl.value.trim()) {
-            e.preventDefault();
-            alert('Please enter your phone number so we can call you back.');
-            phoneEl.focus();
-            return;
-        }
+        // Phone is optional — no longer required to submit.
         submit.disabled = true;
         submit.textContent = 'Sending…';
     });

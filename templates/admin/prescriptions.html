@@ -31,7 +31,18 @@
         .sub { color: var(--gray-600); font-size: 0.9rem; margin-bottom: 20px; }
 
         .rx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
-        .rx-item { background: #fff; border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; }
+        .rx-item { background: #fff; border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; position: relative; border: 2px solid transparent; transition: box-shadow .15s; }
+        /* Highlight brand-new (unreviewed) prescriptions so they stand out */
+        .rx-item.is-new { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(217,119,6,0.18), var(--shadow); }
+        .rx-item.is-new::before {
+            content: "NEW"; position: absolute; top: 10px; left: 10px; z-index: 2;
+            background: var(--amber); color: #fff; font-size: 0.68rem; font-weight: 800;
+            letter-spacing: 0.06em; padding: 3px 9px; border-radius: 20px;
+            box-shadow: 0 2px 6px rgba(217,119,6,0.4);
+        }
+        .corner-ribbon { display: none; }
+        .view-btn { background: var(--purple); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: 0.82rem; cursor: pointer; font-family: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+        .view-btn:hover { background: var(--purple-light); }
         .rx-item a.photo { display: block; background: var(--gray-100); }
         .rx-item a.photo img { width: 100%; height: 220px; object-fit: contain; background: #fff; display: block; }
         .rx-body { padding: 14px 16px; flex: 1; display: flex; flex-direction: column; }
@@ -85,9 +96,10 @@
         {% if prescriptions %}
         <div class="rx-grid">
             {% for rx in prescriptions %}
-            <div class="rx-item">
-                <a class="photo" href="{{ url_for('static', filename='uploads/' ~ rx.filename) }}" target="_blank">
-                    <img src="{{ url_for('static', filename='uploads/' ~ rx.filename) }}" alt="Prescription from {{ rx.name or 'customer' }}">
+            {% set img_url = url_for('static', filename='uploads/' ~ rx.filename) %}
+            <div class="rx-item {{ 'is-new' if rx.status != 'reviewed' else '' }}">
+                <a class="photo" href="#" onclick="viewRx('{{ img_url }}', {{ (rx.name or 'Customer')|tojson }}); return false;">
+                    <img src="{{ img_url }}" alt="Prescription from {{ rx.name or 'customer' }}">
                 </a>
                 <div class="rx-body">
                     <div class="rx-name">{{ rx.name or 'Unnamed customer' }}</div>
@@ -99,15 +111,21 @@
                     <div class="rx-foot">
                         {% if rx.status == 'reviewed' %}
                         <span class="badge reviewed">Reviewed</span>
-                        <form method="POST" action="{{ url_for('admin_prescription_status', rx_id=rx.id) }}" style="margin-left:auto;">
-                            <input type="hidden" name="status" value="new">
-                            <button type="submit" class="mark-btn undo">Mark as new</button>
-                        </form>
                         {% else %}
                         <span class="badge new">New</span>
-                        <form method="POST" action="{{ url_for('admin_prescription_status', rx_id=rx.id) }}" style="margin-left:auto;">
+                        {% endif %}
+                        <a class="view-btn" href="#" onclick="viewRx('{{ img_url }}', {{ (rx.name or 'Customer')|tojson }}); return false;" style="margin-left:auto;">👁 View</a>
+                    </div>
+                    <div class="rx-foot" style="padding-top:8px;">
+                        {% if rx.status == 'reviewed' %}
+                        <form method="POST" action="{{ url_for('admin_prescription_status', rx_id=rx.id) }}" style="width:100%;">
+                            <input type="hidden" name="status" value="new">
+                            <button type="submit" class="mark-btn undo" style="width:100%;">Mark as new</button>
+                        </form>
+                        {% else %}
+                        <form method="POST" action="{{ url_for('admin_prescription_status', rx_id=rx.id) }}" style="width:100%;">
                             <input type="hidden" name="status" value="reviewed">
-                            <button type="submit" class="mark-btn">Mark reviewed</button>
+                            <button type="submit" class="mark-btn" style="width:100%;">✓ Mark reviewed</button>
                         </form>
                         {% endif %}
                     </div>
@@ -123,5 +141,38 @@
         {% endif %}
     </div>
 </div>
+
+<!-- ===== Full-picture lightbox ===== -->
+<div id="rxLightbox" onclick="closeRx(event)"
+     style="position:fixed; inset:0; background:rgba(10,8,20,0.9); z-index:2000; display:none;
+            align-items:center; justify-content:center; padding:20px; flex-direction:column;">
+    <div id="rxLightboxTitle" style="color:#fff; font-weight:700; font-size:1rem; margin-bottom:12px;"></div>
+    <img id="rxLightboxImg" src="" alt="Prescription full view"
+         style="max-width:95vw; max-height:78vh; border-radius:10px; background:#fff; object-fit:contain; box-shadow:0 10px 40px rgba(0,0,0,0.5);">
+    <div style="margin-top:16px; display:flex; gap:10px;">
+        <a id="rxLightboxOpen" href="#" target="_blank"
+           style="background:#fff; color:#1a1230; font-weight:700; font-size:0.86rem; padding:10px 18px; border-radius:10px; text-decoration:none;">⤢ Open full size</a>
+        <button onclick="closeRx()"
+                style="background:rgba(255,255,255,0.15); color:#fff; border:none; font-weight:700; font-size:0.86rem; padding:10px 18px; border-radius:10px; cursor:pointer; font-family:inherit;">Close</button>
+    </div>
+</div>
+
+<script>
+    function viewRx(url, name) {
+        document.getElementById('rxLightboxImg').src = url;
+        document.getElementById('rxLightboxOpen').href = url;
+        document.getElementById('rxLightboxTitle').textContent = 'Prescription — ' + (name || 'Customer');
+        document.getElementById('rxLightbox').style.display = 'flex';
+    }
+    function closeRx(e) {
+        // close when clicking the backdrop (not the image) or the Close button
+        if (!e || e.target.id === 'rxLightbox') {
+            document.getElementById('rxLightbox').style.display = 'none';
+        }
+    }
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') document.getElementById('rxLightbox').style.display = 'none';
+    });
+</script>
 </body>
 </html>

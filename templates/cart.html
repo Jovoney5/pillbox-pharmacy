@@ -162,7 +162,7 @@
         </div>
         {# Online checkout disabled for now — customers call to order. Restore the
            checkout button + promo row below to re-enable online selling. #}
-        <a href="tel:{{ pharmacy_phone_tel }}" class="checkout-btn">📞 Call to Order — {{ pharmacy_phone }}</a>
+        <a href="tel:{{ pharmacy_phone_tel }}" class="checkout-btn" onclick="if(window.openCallModal){openCallModal();return false;}">📞 Call to Order — {{ pharmacy_phone }}</a>
         <div style="text-align:center; margin-top:14px; font-size:0.78rem; color:var(--gray-600);">
             Call us and we'll get your order ready.
         </div>

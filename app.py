@@ -470,6 +470,8 @@ def inject_globals():
         "pending_appts":    pending_appts,
         "branches":         BRANCHES,
         "appt_reasons":     APPOINTMENT_REASONS,
+        "pharmacy_phone":     PHARMACY_PHONE_DISPLAY,
+        "pharmacy_phone_tel": PHARMACY_PHONE_TEL,
     }
 
 
