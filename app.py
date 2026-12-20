@@ -22,6 +22,27 @@ app.secret_key = os.environ.get("SECRET_KEY", "pillbox_secret_2024")
 # Keep users logged in for a year (persistent, app-like login until they sign out).
 app.permanent_session_lifetime = datetime.timedelta(days=365)
 
+
+# ── PWA (installable app / Play Store wrapper) ────────────────────────────────
+# manifest.json and the service worker must be served from the site root so the
+# service worker's scope covers the whole site and PWABuilder/Bubblewrap can
+# find them. The files live in static/; these routes expose them at the root.
+@app.route("/manifest.json")
+def pwa_manifest():
+    from flask import send_from_directory
+    return send_from_directory(app.static_folder, "manifest.json",
+                               mimetype="application/manifest+json")
+
+
+@app.route("/sw.js")
+def pwa_service_worker():
+    from flask import send_from_directory
+    resp = send_from_directory(app.static_folder, "sw.js",
+                               mimetype="application/javascript")
+    # Never let the browser cache the worker itself, so updates ship immediately.
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
 # ── Pharmacy contact info ─────────────────────────────────────────────────────
 # Single source of truth for the phone number. Change it here and it updates
 # everywhere (footer, Click-to-Call buttons, bottom nav, etc.).
@@ -1642,8 +1663,7 @@ def _completed_returns_by_key():
     for r in load_returns():
         if r.get("key"):
             out[r["key"]] = (r.get("completed_at") or "")[:10]
-    return out
-
+    return
 @app.route("/admin/returns")
 @admin_required
 def admin_returns():
