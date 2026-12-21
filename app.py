@@ -100,7 +100,7 @@ def _make_session_permanent():
     session.permanent = True
 
 # Public base URL for building absolute links in emails (e.g. staff invites).
-# On Render, set this to https://pillbox-pharmacy.onrender.com so links aren't "localhost".
+# On Render, set this to https://leeds-pharmacy.onrender.com so links aren't "localhost".
 PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
 
 
@@ -2633,7 +2633,7 @@ def delivery_verify(order_id):
 if __name__ == "__main__":
     port = 5001
     print("\n" + "=" * 50)
-    print(f"  PILL running at:  http://127.0.0.1:{port}")
+    print(f"  Leeds Pharmacy running at:  http://127.0.0.1:{port}")
     print(f"                    http://localhost:{port}")
     print("=" * 50 + "\n")
     app.run(debug=True, port=port)

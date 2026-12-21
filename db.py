@@ -40,7 +40,7 @@ def _phys(table):
 # ── SQLite fallback paths ─────────────────────────────────────────────────────
 _DISK = "/opt/render/project/src"
 _BASE = _DISK if os.path.isdir(_DISK) else os.path.dirname(__file__)
-DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(_BASE, "pillbox.db"))
+DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(_BASE, "leeds.db"))
 
 
 if USE_PG:

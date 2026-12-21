@@ -1,5 +1,5 @@
 """
-Stripe payment helper for The PillBox Pharmacy.
+Stripe payment helper for Leeds Pharmacy.
 
 Uses Stripe Checkout (Stripe-hosted payment page) so we never touch raw card
 details — Stripe handles all card entry and PCI compliance. We just create a

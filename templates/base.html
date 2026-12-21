@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>{% block title %}PillBox Pharmacy{% endblock %}</title>
+    <title>{% block title %}Leeds Pharmacy{% endblock %}</title>
 
     <!-- PWA / installable app (Play Store wrapper) -->
     <link rel="manifest" href="/manifest.json">
@@ -11,7 +11,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="PILL">
+    <meta name="apple-mobile-web-app-title" content="Leeds">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-180.png') }}">
     <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icons/icon-192.png') }}">
     <script>
@@ -405,9 +405,9 @@
 </head>
 <body{% if not current_user %} class="welcome-lock"{% endif %}>
 
-<!-- ========== SPLASH SCREEN (PILL logo fades in, then reveals app) ========== -->
+<!-- ========== SPLASH SCREEN (logo fades in, then reveals app) ========== -->
 <div id="splash">
-    <img id="splashLogo" src="{{ url_for('static', filename='PILL.png') }}" alt="PILL">
+    <img id="splashLogo" src="{{ url_for('static', filename='PILL.png') }}" alt="Leeds Pharmacy">
 </div>
 <style>
     #splash {

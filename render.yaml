@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: pillbox-pharmacy
+    name: leeds-pharmacy
     env: python
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app
@@ -17,12 +17,12 @@ services:
         sync: false
       # Public site URL — makes email links use the real domain, not localhost.
       - key: PUBLIC_BASE_URL
-        value: "https://pillbox-pharmacy.onrender.com"
+        value: "https://leeds-pharmacy.onrender.com"
       # Email (Gmail SMTP). Secret values are set in the Render dashboard, NOT here.
       - key: MAIL_ENABLED
         value: "true"
       - key: MAIL_FROM_NAME
-        value: "The PillBox Pharmacy"
+        value: "Leeds Pharmacy"
       - key: MAIL_USERNAME
         sync: false
       - key: MAIL_PASSWORD
@@ -37,6 +37,6 @@ services:
       - key: STRIPE_SECRET_KEY
         sync: false
     disk:
-      name: pillbox-data
+      name: leeds-data
       mountPath: /opt/render/project/src
       sizeGB: 1

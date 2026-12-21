@@ -1,7 +1,7 @@
 {
-  "name": "PillBox Pharmacy",
-  "short_name": "PILL",
-  "description": "Order prescriptions and shop pharmacy products from PillBox Pharmacy.",
+  "name": "Leeds Pharmacy",
+  "short_name": "Leeds",
+  "description": "Order prescriptions and shop pharmacy products from Leeds Pharmacy.",
   "categories": ["medical", "shopping", "health"],
   "lang": "en",
   "dir": "ltr",
