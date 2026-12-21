@@ -17,7 +17,7 @@ services:
         sync: false
       # Public site URL — makes email links use the real domain, not localhost.
       - key: PUBLIC_BASE_URL
-        value: "https://leeds-pharmacy.onrender.com"
+        value: "https://leeds-pharmacy-app.onrender.com"
       # Email (Gmail SMTP). Secret values are set in the Render dashboard, NOT here.
       - key: MAIL_ENABLED
         value: "true"
