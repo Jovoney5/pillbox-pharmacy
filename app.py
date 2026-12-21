@@ -16,8 +16,11 @@ import db
 import payments
 
 app = Flask(__name__)
-# Use the SECRET_KEY env var in production (Render sets one); fall back for local dev.
-app.secret_key = os.environ.get("SECRET_KEY", "pillbox_secret_2024")
+# Use the SECRET_KEY env var in production (Render sets one). If it's missing,
+# fall back to a random key rather than a known constant — a hardcoded secret
+# would let anyone forge session cookies. The trade-off: without SECRET_KEY set,
+# restarting the app invalidates existing sessions (fine for local dev).
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
 # Keep users logged in for a year (persistent, app-like login until they sign out).
 app.permanent_session_lifetime = datetime.timedelta(days=365)
@@ -32,6 +35,29 @@ def pwa_manifest():
     from flask import send_from_directory
     return send_from_directory(app.static_folder, "manifest.json",
                                mimetype="application/manifest+json")
+
+
+@app.route("/.well-known/assetlinks.json")
+def pwa_assetlinks():
+    """Digital Asset Links — proves this domain is linked to the Android app so
+    the Play Store wrapper (TWA) runs without a browser address bar.
+
+    After generating the Android package in PWABuilder, paste the fingerprint it
+    gives you into static/.well-known/assetlinks.json. Until then this returns an
+    empty list (valid JSON), so the route never 404s during setup.
+    """
+    from flask import send_from_directory
+    well_known = os.path.join(app.static_folder, ".well-known")
+    path = os.path.join(well_known, "assetlinks.json")
+    if os.path.exists(path):
+        return send_from_directory(well_known, "assetlinks.json",
+                                   mimetype="application/json")
+    return app.response_class("[]", mimetype="application/json")
+
+
+@app.route("/privacy")
+def privacy():
+    return render_template("privacy.html")
 
 
 @app.route("/sw.js")
@@ -141,9 +167,20 @@ PLACEHOLDER_IMG = (
 
 DISCOUNT_OPTIONS = [0, 5, 10, 15, 20, 25, 30, 40, 50]
 
+# Seed admin account. The username/password come from env vars so no real
+# credentials ever live in source control. If ADMIN_PASSWORD isn't set, a random
+# one-time password is generated and printed to the server log on first boot —
+# the account is never left with a guessable default.
+_SEED_ADMIN_USER = os.environ.get("ADMIN_USERNAME", "admin").strip() or "admin"
+_SEED_ADMIN_PW   = os.environ.get("ADMIN_PASSWORD", "").strip()
+if not _SEED_ADMIN_PW:
+    _SEED_ADMIN_PW = secrets.token_urlsafe(12)
+    print(f"[auth] No ADMIN_PASSWORD set — generated one-time admin password: "
+          f"{_SEED_ADMIN_PW}  (user: {_SEED_ADMIN_USER}). Set ADMIN_PASSWORD to override.")
+
 DEFAULT_STAFF = [
-    {"id": "s1", "name": "Admin User",  "username": "admin",  "password": "pillbox",    "role": "admin"},
-    {"id": "s2", "name": "Marcus Reid", "username": "marcus", "password": "deliver123", "role": "delivery"},
+    {"id": "s1", "name": "Admin User", "username": _SEED_ADMIN_USER,
+     "password": generate_password_hash(_SEED_ADMIN_PW), "role": "admin"},
 ]
 
 # Initialise the database and import any existing JSON data (one-time, safe to
@@ -226,6 +263,61 @@ def load_staff():
 
 def save_staff(staff):
     db.write_list("staff", staff)
+
+
+def _hash_pw(raw):
+    """Hash a plaintext password for storage."""
+    return generate_password_hash(raw)
+
+
+def _check_staff_password(member, raw):
+    """Verify a staff/admin/delivery password.
+
+    Supports two formats so we can migrate without locking anyone out:
+      * hashed (werkzeug "pbkdf2:..."/"scrypt:..." strings) — the secure format
+      * legacy plaintext — any older record whose password was never re-hashed
+    Legacy plaintext matches are re-hashed in place by the caller on next save.
+    """
+    stored = member.get("password") or ""
+    if not stored or not raw:
+        return False
+    # Hashed passwords always contain a method prefix with a "$" or ":".
+    if stored.startswith(("pbkdf2:", "scrypt:")):
+        return check_password_hash(stored, raw)
+    # Legacy plaintext fallback.
+    return stored == raw
+
+
+def _migrate_staff_passwords():
+    """One-time hardening, safe to run every startup.
+
+    1. Hash any staff password still stored as plaintext (e.g. rows migrated
+       from the old staff.json), so credentials are never at rest in cleartext.
+    2. If ADMIN_PASSWORD is set, force the admin account's password to that
+       value — lets you rotate a weak/leaked admin password from the env.
+    """
+    staff = load_staff()
+    changed = False
+    env_admin_pw = os.environ.get("ADMIN_PASSWORD", "").strip()
+
+    for s in staff:
+        pw = s.get("password") or ""
+        if s.get("role") == "admin" and env_admin_pw:
+            new_hash = _hash_pw(env_admin_pw)
+            if pw != new_hash:
+                s["password"] = new_hash
+                changed = True
+        elif pw and not pw.startswith(("pbkdf2:", "scrypt:")):
+            # Legacy plaintext — hash it in place (login still works unchanged).
+            s["password"] = _hash_pw(pw)
+            changed = True
+
+    if changed:
+        save_staff(staff)
+        print("[auth] staff passwords migrated to hashed storage")
+
+
+_migrate_staff_passwords()
 
 
 # ── Misc helpers ─────────────────────────────────────────────────────────────
@@ -1124,10 +1216,16 @@ def admin_login():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "").strip()
         staff = load_staff()
-        admin = next((s for s in staff if s["username"] == username and s.get("password") == password
-                      and password and s["role"] == "admin" and s.get("status", "active") == "active"), None)
-        # Fallback: also check legacy hardcoded credentials
-        if admin or (username == "MORGAN" and password == "NEVER"):
+        admin = next((s for s in staff
+                      if s["username"] == username
+                      and s["role"] == "admin"
+                      and s.get("status", "active") == "active"
+                      and _check_staff_password(s, password)), None)
+        if admin:
+            # Upgrade any legacy plaintext password to a hash on successful login.
+            if not (admin.get("password") or "").startswith(("pbkdf2:", "scrypt:")):
+                admin["password"] = _hash_pw(password)
+                save_staff(staff)
             session["is_admin"] = True
             flash("Welcome back, Admin!", "success")
             return redirect(url_for("admin_overview"))
@@ -2252,7 +2350,7 @@ def staff_accept_invite(token):
             flash("Passwords do not match.", "error")
             return render_template("auth/accept_invite.html", member=member, token=token)
 
-        member["password"]     = pw
+        member["password"]     = _hash_pw(pw)
         member["status"]       = "active"
         member["invite_token"] = None   # single-use — burn the token
         save_staff(staff)
@@ -2436,11 +2534,17 @@ def delivery_login():
         password = request.form.get("password", "").strip()
         staff = load_staff()
         worker = next(
-            (s for s in staff if s["username"] == username and s.get("password") == password
-             and password and s["role"] == "delivery" and s.get("status", "active") == "active"),
+            (s for s in staff
+             if s["username"] == username
+             and s["role"] == "delivery"
+             and s.get("status", "active") == "active"
+             and _check_staff_password(s, password)),
             None,
         )
         if worker:
+            if not (worker.get("password") or "").startswith(("pbkdf2:", "scrypt:")):
+                worker["password"] = _hash_pw(password)
+                save_staff(staff)
             session["is_delivery"]         = True
             session["delivery_worker_id"]   = worker["id"]
             session["delivery_worker_name"] = worker["name"]
@@ -2527,4 +2631,9 @@ def delivery_verify(order_id):
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5001)
+    port = 5001
+    print("\n" + "=" * 50)
+    print(f"  PILL running at:  http://127.0.0.1:{port}")
+    print(f"                    http://localhost:{port}")
+    print("=" * 50 + "\n")
+    app.run(debug=True, port=port)

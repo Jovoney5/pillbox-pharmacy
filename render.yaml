@@ -10,6 +10,11 @@ services:
         value: "3.11.0"
       - key: SECRET_KEY
         generateValue: true
+      # Seed admin login — set the actual password in the Render dashboard.
+      - key: ADMIN_USERNAME
+        value: "admin"
+      - key: ADMIN_PASSWORD
+        sync: false
       # Public site URL — makes email links use the real domain, not localhost.
       - key: PUBLIC_BASE_URL
         value: "https://pillbox-pharmacy.onrender.com"

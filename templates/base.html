@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>{% block title %}Leeds Pharmacy{% endblock %}</title>
+    <title>{% block title %}PillBox Pharmacy{% endblock %}</title>
 
     <!-- PWA / installable app (Play Store wrapper) -->
     <link rel="manifest" href="/manifest.json">
@@ -412,15 +412,17 @@
 <style>
     #splash {
         position: fixed; inset: 0; z-index: 100000;
+        background: #00A3FD;   /* same blue, so no borders ever show */
         opacity: 1;
     }
     #splashLogo {
-        /* Image fills the whole screen (it already has its own blue background). */
+        /* Stretch the full blue image to completely fill the screen,
+           edge to edge, no borders, no white. */
         position: absolute; inset: 0;
         width: 100%; height: 100%;
-        object-fit: cover;
+        object-fit: fill;      /* stretch to exact screen size */
         opacity: 0;
-        animation: splashFadeIn 1s ease forwards;   /* 1s fade-in to normal */
+        animation: splashFadeIn 3s ease forwards;   /* 3s fade-in to normal */
     }
     @keyframes splashFadeIn { from { opacity: 0; } to { opacity: 1; } }
     /* applied by JS after the logo has faded in + a short hold */
@@ -431,8 +433,8 @@
     (function () {
         var splash = document.getElementById("splash");
         if (!splash) return;
-        // 1s fade-in + ~0.4s hold, then fade the overlay out and remove it.
-        setTimeout(function () { splash.classList.add("done"); }, 1400);
+        // 3s fade-in + ~0.4s hold, then fade the overlay out and remove it.
+        setTimeout(function () { splash.classList.add("done"); }, 3400);
         splash.addEventListener("transitionend", function () {
             splash.classList.add("hidden");
         });
@@ -754,7 +756,8 @@
             <h4>Help</h4>
             <a href="{{ url_for('prescription') }}">Send Prescription</a><br>
             <a href="{{ url_for('contact') }}">Contact Us</a><br>
-            <a href="{{ url_for('about') }}">About Us</a>
+            <a href="{{ url_for('about') }}">About Us</a><br>
+            <a href="{{ url_for('privacy') }}">Privacy Policy</a>
         </div>
         <div>
             <h4>Contact</h4>
@@ -777,7 +780,7 @@
         <span class="ic">📅</span><span>BOOK APPOINTMENT</span>
     </a>
     <a href="{{ url_for('prescription') }}" class="{{ 'active' if request.endpoint == 'prescription' else '' }}">
-        <span class="ic">📋</span><span>SEND RX</span>
+        <span class="ic">📋</span><span>SEND PRESCRIPTION</span>
     </a>
     <a href="#" onclick="openCallModal(); return false;">
         <span class="ic">📞</span><span>CALL</span>

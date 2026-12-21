@@ -1,7 +1,10 @@
 {
-  "name": "PILL",
+  "name": "PillBox Pharmacy",
   "short_name": "PILL",
-  "description": "Order prescriptions and shop pharmacy products.",
+  "description": "Order prescriptions and shop pharmacy products from PillBox Pharmacy.",
+  "categories": ["medical", "shopping", "health"],
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
