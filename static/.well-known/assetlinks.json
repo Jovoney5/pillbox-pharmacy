@@ -3,9 +3,9 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "REPLACE_WITH_YOUR_ANDROID_PACKAGE_NAME",
+      "package_name": "com.leedspharmacy.app",
       "sha256_cert_fingerprints": [
-        "REPLACE_WITH_SHA256_FINGERPRINT_FROM_PWABUILDER"
+        "9A:3A:7A:E8:DF:F1:D6:3D:C4:B3:87:B5:8D:CE:FC:94:91:44:A8:EE:E4:E3:B2:49:1E:94:BE:34:E1:6E:9B:C4"
       ]
     }
   }
