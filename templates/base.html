@@ -433,6 +433,17 @@
     (function () {
         var splash = document.getElementById("splash");
         if (!splash) return;
+
+        // Only play the splash ONCE per app session — i.e. on a fresh launch,
+        // restart, or reopening after the app was closed. sessionStorage lives
+        // only as long as the app/tab is open, so navigating between pages
+        // (clicking a product, etc.) finds the flag already set and skips it.
+        if (sessionStorage.getItem("splashShown")) {
+            splash.classList.add("hidden");   // skip instantly, no flash
+            return;
+        }
+        sessionStorage.setItem("splashShown", "1");
+
         // 3s fade-in + ~0.4s hold, then fade the overlay out and remove it.
         setTimeout(function () { splash.classList.add("done"); }, 3400);
         splash.addEventListener("transitionend", function () {
